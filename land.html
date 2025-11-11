@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محاسبه قیمت زمین</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Tahoma", sans-serif;
+            padding: 15px;
+            background: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 100%;
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 25px;
+            font-size: 22px;
+        }
+        
+        .input-group {
+            margin-bottom: 15px;
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-right: 4px solid #3498db;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2c3e50;
+            font-size: 14px;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 16px;
+            background: white;
+        }
+        
+        button {
+            background: #27ae60;
+            color: white;
+            padding: 16px;
+            border: none;
+            border-radius: 8px;
+            font-size: 17px;
+            width: 100%;
+            margin: 10px 0;
+            font-weight: 600;
+        }
+        
+        .results {
+            display: none;
+            margin-top: 20px;
+        }
+        
+        .result-item {
+            background: #e8f5e9;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border-right: 4px solid #27ae60;
+        }
+        
+        .question-section {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>محاسبه قیمت زمین</h1>
+        
+        <div class="input-group">
+            <label>عنوان زمین</label>
+            <input type="text" id="landTitle" placeholder="نام زمین">
+        </div>
+        
+        <div class="input-group">
+            <label>کل زیربنای قابل ساخت (متر مربع)</label>
+            <input type="text" id="totalArea" placeholder="مثال: 1700 یا =1700-200">
+        </div>
+        
+        <div class="input-group">
+            <label>هزینه ساخت هر متر مربع (میلیون تومان)</label>
+            <input type="number" id="constructionCost" placeholder="مثال: 8">
+        </div>
+        
+        <div class="input-group">
+            <label>کاربری همکف</label>
+            <select id="groundFloorUse">
+                <option value="residential">مسکونی</option>
+                <option value="commercial">غیر مسکونی</option>
+            </select>
+        </div>
+        
+        <div class="input-group">
+            <label>مساحت همکف (متر مربع)</label>
+            <input type="number" id="groundFloorArea" placeholder="مثال: 200">
+        </div>
+        
+        <div class="input-group">
+            <label>تعداد طبقات بالای همکف</label>
+            <input type="number" id="floorsAbove" placeholder="مثال: 4">
+        </div>
+        
+        <div class="input-group">
+            <label>زیربنای هر طبقه (متر مربع)</label>
+            <input type="number" id="floorArea" placeholder="مثال: 180">
+        </div>
+        
+        <div class="input-group">
+            <label>قیمت فروش هر متر مربع (میلیون تومان)</label>
+            <input type="number" id="salePrice" placeholder="مثال: 25">
+        </div>
+        
+        <div class="input-group">
+            <label>بازده مورد انتظار (%)</label>
+            <input type="number" id="expectedReturn" placeholder="مثال: 10">
+        </div>
+        
+        <button onclick="calculate()">محاسبه قیمت</button>
+        
+        <div id="results" class="results">
+            <div class="result-item">
+                <strong>میانگین قیمت تمام شده:</strong>
+                <div id="result1"></div>
+            </div>
+            
+            <div class="result-item">
+                <strong>کل زیربنای مفید:</strong>
+                <div id="result2"></div>
+            </div>
+            
+            <div class="result-item" style="background: #fff3cd; border-color: #ffc107;">
+                <strong>حداکثر قیمت زمین:</strong>
+                <div id="result3" style="font-size: 18px; color: #e74c3c;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function calculate() {
+            // دریافت مقادیر
+            const totalArea = parseFloat(document.getElementById('totalArea').value) || 0;
+            const constructionCost = parseFloat(document.getElementById('constructionCost').value) || 0;
+            const groundFloorUse = document.getElementById('groundFloorUse').value;
+            const groundFloorArea = parseFloat(document.getElementById('groundFloorArea').value) || 0;
+            const floorsAbove = parseFloat(document.getElementById('floorsAbove').value) || 0;
+            const floorArea = parseFloat(document.getElementById('floorArea').value) || 0;
+            const salePrice = parseFloat(document.getElementById('salePrice').value) || 0;
+            const expectedReturn = parseFloat(document.getElementById('expectedReturn').value) || 0;
+            
+            // محاسبات
+            const output1 = salePrice / (1 + (expectedReturn / 100));
+            const output2 = groundFloorUse === 'residential' 
+                ? (groundFloorArea - 65) + (floorsAbove * (floorArea - 25))
+                : floorsAbove * (floorArea - 25);
+            const output3 = (output2 * output1 - totalArea * constructionCost) / 1000;
+            
+            // نمایش نتایج
+            document.getElementById('result1').textContent = output1.toFixed(2) + ' میلیون تومان';
+            document.getElementById('result2').textContent = output2.toFixed(2) + ' متر مربع';
+            document.getElementById('result3').textContent = output3.toFixed(2) + ' میلیارد تومان';
+            
+            document.getElementById('results').style.display = 'block';
+        }
+        
+        // فعال کردن Enter برای حرکت بین فیلدها
+        document.addEventListener('DOMContentLoaded', function() {
+            const inputs = document.querySelectorAll('input, select');
+            inputs.forEach((input, index) => {
+                input.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        if (index < inputs.length - 1) {
+                            inputs[index + 1].focus();
+                        } else {
+                            calculate();
+                        }
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>
